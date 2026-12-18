@@ -10,7 +10,10 @@ from app.services import storage
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    storage.init_db()
+    try:
+        storage.init_db()
+    except Exception:
+        pass
     yield
 
 

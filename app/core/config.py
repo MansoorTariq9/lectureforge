@@ -10,8 +10,8 @@ load_dotenv(BASE_DIR / ".env")
 
 @dataclass(frozen=True)
 class Settings:
-    openai_api_key: str = os.getenv("OPENAI_API_KEY", "")
-    database_url: str = os.getenv("DATABASE_URL", "")
+    openai_api_key: str = os.getenv("OPENAI_API_KEY", "").strip()
+    database_url: str = os.getenv("DATABASE_URL", "").strip()
     lecture_model: str = os.getenv("LECTURE_MODEL", "gpt-4o-mini")
     embedding_model: str = os.getenv("EMBEDDING_MODEL", "text-embedding-3-small")
     tts_model: str = os.getenv("TTS_MODEL", "gpt-4o-mini-tts")

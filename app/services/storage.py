@@ -52,8 +52,12 @@ def _vec_literal(vec: List[float]) -> str:
     return "[" + ",".join(f"{x:.6f}" for x in vec) + "]"
 
 
+_DB_INITIALIZED = False
+
+
 def init_db() -> None:
-    if not _use_postgres():
+    global _DB_INITIALIZED
+    if not _use_postgres() or _DB_INITIALIZED:
         return
     with _get_conn() as conn:
         with conn.cursor() as cur:
@@ -86,6 +90,7 @@ def init_db() -> None:
                 );
                 """
             )
+    _DB_INITIALIZED = True
 
 
 def list_lectures() -> List[Dict[str, Any]]:
