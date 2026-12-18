@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LectureForge · Interactive AI Lecture Studio</title>
+  <link rel="stylesheet" href="/static/styles.css?v=1" />
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+
+  <div class="studio">
+    <!-- LEFT SIDEBAR: Lecture Library -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo-dot"></div>
+        <div>
+          <h1>LectureForge</h1>
+          <span class="brand-sub">Interactive AI Studio</span>
+        </div>
+      </div>
+
+      <button id="newLectureBtn" class="btn-create">+ Create from PDF / Notes</button>
+
+      <div class="sidebar-label">Lecture Library</div>
+      <div id="lectureList" class="lecture-list"></div>
+
+      <div class="sidebar-footer">
+        <span id="storeBadge" class="status-pill synced">DB: Syncing...</span>
+        <a id="exportBtn" class="link-btn" href="#" target="_blank">Export .md ↓</a>
+      </div>
+    </aside>
+
+    <!-- CENTER STAGE: Interactive Slide Deck + Voice Dock -->
+    <main class="stage">
+      <header class="stage-top">
+        <div class="lecture-meta">
+          <div class="meta-badges">
+            <span id="diffBadge" class="badge-blue">Advanced</span>
+            <span id="durationBadge" class="badge-muted">4 min</span>
+            <span id="slideCounter" class="badge-muted">Slide 1 / 4</span>
+          </div>
+          <h2 id="lectureTitle">Loading Lecture...</h2>
+        </div>
+        <div class="stage-actions">
+          <div class="score-pill">Quiz: <strong id="quizScore">0 / 0</strong></div>
+          <button id="raiseHandTopBtn" class="btn-hand">✋ Raise Hand</button>
+        </div>
+      </header>
+
+      <!-- Progress Bar -->
+      <div class="deck-progress">
+        <div id="deckProgressFill" class="deck-progress-fill"></div>
+      </div>
+
+      <!-- Slide Canvas -->
+      <section class="slide-canvas">
+        <div id="slideCard" class="slide-card">
+          <div class="slide-head">
+            <span id="slideKicker" class="slide-kicker">SYSTEM OVERVIEW</span>
+            <span id="slidePages" class="page-chip">Source: p.1</span>
+          </div>
+          <h3 id="slideTitle">Loading...</h3>
+
+          <div class="slide-body-grid">
+            <ul id="slideBullets" class="slide-bullets"></ul>
+            <div class="diagram-box">
+              <div class="diagram-label">Concept Architecture</div>
+              <div id="diagramContainer" class="diagram-render"></div>
+            </div>
+          </div>
+
+          <div class="takeaway-box">
+            <span>KEY TAKEAWAY</span>
+            <p id="slideTakeaway"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Bottom Narration & Control Dock -->
+      <footer class="dock">
+        <div class="dock-left">
+          <button id="prevBtn" class="icon-btn" title="Previous Slide">⏮</button>
+          <button id="playBtn" class="play-btn" title="Play / Pause Lecture">▶</button>
+          <button id="nextBtn" class="icon-btn" title="Next Slide">⏭</button>
+        </div>
+
+        <div class="dock-center">
+          <div class="waveform" id="waveform">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="dock-status">
+            <strong id="narrationState">Ready to play</strong>
+            <span id="captionPreview">Press Play to start narrated lecture</span>
+          </div>
+        </div>
+
+        <div class="dock-right">
+          <select id="speedSelect" class="speed-select" title="Playback Speed">
+            <option value="0.9">0.9x</option>
+            <option value="1" selected>1.0x</option>
+            <option value="1.2">1.2x</option>
+            <option value="1.4">1.4x</option>
+          </select>
+          <label class="autoplay-toggle">
+            <input id="autoAdvanceToggle" type="checkbox" checked />
+            <span>Auto-next</span>
+          </label>
+        </div>
+      </footer>
+    </main>
+
+    <!-- RIGHT PANEL: Script / Raise Hand Q&A / Quiz -->
+    <aside class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="qa">✋ Raise Hand</button>
+        <button class="tab" data-tab="script">Script</button>
+        <button class="tab" data-tab="quiz">Quiz</button>
+      </div>
+
+      <!-- TAB 1: Raise Hand Q&A -->
+      <div id="tab-qa" class="tab-content active">
+        <div id="pausedBanner" class="paused-banner" style="display:none;">
+          <span>Lecture paused at <strong id="pausedSlideLabel">Slide 1</strong></span>
+          <button id="resumeLectureBtn" class="resume-btn">Resume Lecture →</button>
+        </div>
+        <div id="qaFeed" class="qa-feed">
+          <div class="empty-note">
+            Interrupt anytime mid-lecture! Ask a question by typing or clicking the mic—the AI professor answers using the exact PDF pages and current slide, then lets you resume right where you paused.
+          </div>
+        </div>
+        <div class="qa-composer">
+          <button id="micBtn" class="mic-btn" title="Ask with Microphone">🎤</button>
+          <input id="qaInput" type="text" placeholder="Ask a question about this slide..." />
+          <button id="qaSendBtn" class="send-btn">↑</button>
+        </div>
+      </div>
+
+      <!-- TAB 2: Narration Script -->
+      <div id="tab-script" class="tab-content">
+        <div class="script-box">
+          <div class="script-label">Current Slide Narration</div>
+          <p id="scriptText"></p>
+        </div>
+      </div>
+
+      <!-- TAB 3: Interactive Quiz -->
+      <div id="tab-quiz" class="tab-content">
+        <div id="quizBox" class="quiz-box"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Create Lecture Modal -->
+  <div id="createModal" class="modal-backdrop" style="display:none;">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Generate Interactive Lecture</h3>
+        <button id="closeModalBtn" class="close-btn">×</button>
+      </div>
+      <p class="modal-sub">Upload any PDF/TXT (research paper, textbook chapter, spec) or paste notes. LectureForge builds slides, diagrams, voice scripts, and quizzes grounded in your source.</p>
+
+      <div class="modal-tabs">
+        <button class="m-tab active" data-mtab="pdf">Upload PDF / TXT</button>
+        <button class="m-tab" data-mtab="text">Paste Notes</button>
+      </div>
+
+      <div id="mtab-pdf" class="m-content active">
+        <label class="file-drop">
+          <span class="file-icon">↑</span>
+          <strong id="selectedFileLabel">Choose PDF or TXT file (max 8 MB)</strong>
+          <input id="lectureFileInput" type="file" accept=".pdf,.txt,.md" hidden />
+        </label>
+      </div>
+
+      <div id="mtab-text" class="m-content">
+        <input id="textTitleInput" class="modal-input" type="text" placeholder="Lecture title (e.g., Kubernetes Autoscaling Deep Dive)" />
+        <textarea id="textBodyInput" class="modal-textarea" rows="5" placeholder="Paste your notes, article, or paper text here..."></textarea>
+      </div>
+
+      <div class="modal-options">
+        <label>
+          <span>Slides</span>
+          <select id="slideCountSelect">
+            <option value="4">4 slides</option>
+            <option value="6" selected>6 slides</option>
+            <option value="8">8 slides</option>
+          </select>
+        </label>
+        <label>
+          <span>Depth</span>
+          <select id="depthSelect">
+            <option value="concise">Concise</option>
+            <option value="standard" selected>Standard</option>
+            <option value="deep">Deep Dive</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="genStatus" class="gen-status"></div>
+
+      <div class="modal-actions">
+        <button id="cancelModalBtn" class="btn-ghost">Cancel</button>
+        <button id="generateBtn" class="btn-create" style="width:auto;margin:0;padding:10px 20px;">Generate Lecture</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="ttsAudio"></audio>
+  <script src="/static/app.js?v=1"></script>
+</body>
+</html>
