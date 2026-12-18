@@ -37,12 +37,16 @@ body {
   grid-template-columns: 250px 1fr 330px;
   height: 100vh;
 }
-@media (max-width: 1120px) {
-  .studio { grid-template-columns: 220px 1fr 290px; }
+@media (max-width: 1180px) {
+  .studio { grid-template-columns: 215px 1fr 290px; }
 }
-@media (max-width: 900px) {
-  .studio { grid-template-columns: 1fr; }
-  .sidebar, .panel { display: none; }
+@media (max-width: 960px) {
+  body { overflow-y: auto; }
+  .studio { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
+  .sidebar { border-right: none; border-bottom: 1px solid var(--border); padding: 12px 14px; }
+  .lecture-list { max-height: 120px; }
+  .stage { height: auto; min-height: 520px; }
+  .panel { border-left: none; border-top: 1px solid var(--border); min-height: 420px; }
 }
 
 /* SIDEBAR */
@@ -191,11 +195,75 @@ body {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
   animation: fadeSlide 0.3s ease;
 }
-.slide-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.slide-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 10px; }
+.slide-head-left { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .slide-kicker { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; color: #60a5fa; text-transform: uppercase; }
 .page-chip {
   font-size: 0.72rem; padding: 3px 9px; border-radius: 999px;
   background: rgba(30, 41, 59, 0.9); border: 1px solid var(--border); color: var(--muted);
+}
+
+/* Live Lip-Sync AI Professor Avatar */
+.prof-avatar {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.prof-ring {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.35), rgba(139, 92, 246, 0.35)) border-box;
+  -webkit-mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: all 0.25s ease;
+}
+.prof-avatar.speaking .prof-ring {
+  background: linear-gradient(135deg, #10b981, #3b82f6, #8b5cf6) border-box;
+  animation: profPulse 1.15s ease-in-out infinite;
+  box-shadow: 0 0 22px rgba(16, 185, 129, 0.45);
+}
+.prof-svg {
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  display: block;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+#profHead {
+  transform-origin: 60px 66px;
+  transition: transform 0.08s ease-out;
+}
+.prof-badge {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(6, 9, 19, 0.92);
+  border: 1px solid var(--border);
+  font-size: 0.62rem;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.prof-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--muted); }
+.prof-avatar.speaking .prof-dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+.prof-avatar.speaking .prof-badge { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.45); }
+
+@keyframes profPulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.06); opacity: 1; }
 }
 .slide-card h3 { margin: 0 0 18px; font-size: 1.55rem; letter-spacing: -0.02em; line-height: 1.25; }
 

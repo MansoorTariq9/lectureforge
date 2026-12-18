@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LectureForge · Interactive AI Lecture Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=1" />
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
   <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
 </head>
 <body>
@@ -58,8 +58,104 @@
       <section class="slide-canvas">
         <div id="slideCard" class="slide-card">
           <div class="slide-head">
-            <span id="slideKicker" class="slide-kicker">SYSTEM OVERVIEW</span>
-            <span id="slidePages" class="page-chip">Source: p.1</span>
+            <div class="slide-head-left">
+              <span id="slideKicker" class="slide-kicker">SYSTEM OVERVIEW</span>
+              <span id="slidePages" class="page-chip">Source: p.1</span>
+            </div>
+            <!-- Live Lip-Sync AI Professor Avatar -->
+            <div id="professorAvatar" class="prof-avatar" title="Live AI Professor (audio-reactive lip sync)">
+              <div class="prof-ring"></div>
+              <svg id="profSvg" class="prof-svg" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                  <radialGradient id="studioBg" cx="50%" cy="35%" r="70%">
+                    <stop offset="0%" stop-color="#1e3a5f"/>
+                    <stop offset="65%" stop-color="#0f172a"/>
+                    <stop offset="100%" stop-color="#060913"/>
+                  </radialGradient>
+                  <linearGradient id="skinTone" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#f3c6a5"/>
+                    <stop offset="100%" stop-color="#dfa07a"/>
+                  </linearGradient>
+                  <linearGradient id="jacketGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#1e293b"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                  </linearGradient>
+                  <linearGradient id="hairGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#334155"/>
+                    <stop offset="100%" stop-color="#0f172a"/>
+                  </linearGradient>
+                  <clipPath id="avatarClip">
+                    <circle cx="60" cy="60" r="56"/>
+                  </clipPath>
+                </defs>
+                <g clip-path="url(#avatarClip)">
+                  <rect width="120" height="120" fill="url(#studioBg)"/>
+                  <circle cx="28" cy="28" r="36" fill="#3b82f6" opacity="0.16"/>
+                  <circle cx="96" cy="84" r="34" fill="#8b5cf6" opacity="0.16"/>
+
+                  <!-- Shoulders / Blazer -->
+                  <path d="M18 122 C22 92, 42 84, 60 84 C78 84, 98 92, 102 122 Z" fill="url(#jacketGrad)"/>
+                  <path d="M48 84 L60 112 L72 84 Z" fill="#e2e8f0" opacity="0.92"/>
+                  <path d="M55 85 L60 100 L65 85 Z" fill="#3b82f6" opacity="0.85"/>
+
+                  <!-- Head Group (gentle nod/breath) -->
+                  <g id="profHead">
+                    <!-- Neck -->
+                    <rect x="51" y="71" width="18" height="18" rx="7" fill="#d4956e"/>
+                    <!-- Hair Back -->
+                    <path d="M29 52 C29 22, 91 22, 91 52 L93 68 C89 65, 86 60, 86 55 L34 55 C34 60, 31 65, 27 68 Z" fill="url(#hairGrad)"/>
+                    <!-- Ears -->
+                    <ellipse cx="32.5" cy="56" rx="4.2" ry="6.2" fill="#e2aa84"/>
+                    <ellipse cx="87.5" cy="56" rx="4.2" ry="6.2" fill="#e2aa84"/>
+                    <!-- Face -->
+                    <path d="M35 48 C35 28, 85 28, 85 48 C85 68, 74 80, 60 81 C46 80, 35 68, 35 48 Z" fill="url(#skinTone)"/>
+                    <!-- Soft Cheek Blush -->
+                    <ellipse cx="43" cy="62" rx="5.5" ry="3" fill="#e07a5f" opacity="0.22"/>
+                    <ellipse cx="77" cy="62" rx="5.5" ry="3" fill="#e07a5f" opacity="0.22"/>
+                    <!-- Hair Top / Bangs -->
+                    <path d="M32 46 C33 24, 58 19, 76 26 C87 30, 89 41, 86 48 C80 37, 68 32, 54 34 C44 35, 38 40, 32 46 Z" fill="url(#hairGrad)"/>
+
+                    <!-- Eyebrows -->
+                    <path id="browL" d="M41 46 Q47 43 53 45.5" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                    <path id="browR" d="M67 45.5 Q73 43 79 46" stroke="#1e293b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+
+                    <!-- Eyes -->
+                    <g id="profEyes">
+                      <ellipse cx="47" cy="53" rx="4.4" ry="3.6" fill="#ffffff"/>
+                      <circle cx="47" cy="53" r="2.2" fill="#0f172a"/>
+                      <circle cx="47.9" cy="52.1" r="0.8" fill="#ffffff"/>
+                      <ellipse cx="73" cy="53" rx="4.4" ry="3.6" fill="#ffffff"/>
+                      <circle cx="73" cy="53" r="2.2" fill="#0f172a"/>
+                      <circle cx="73.9" cy="52.1" r="0.8" fill="#ffffff"/>
+                    </g>
+
+                    <!-- Stylish Glasses -->
+                    <g stroke="#93c5fd" stroke-width="1.35" fill="rgba(59,130,246,0.06)" opacity="0.9">
+                      <rect x="39.5" y="48.5" width="15" height="9.5" rx="3.2"/>
+                      <rect x="65.5" y="48.5" width="15" height="9.5" rx="3.2"/>
+                      <line x1="54.5" y1="53" x2="65.5" y2="53"/>
+                    </g>
+
+                    <!-- Nose -->
+                    <path d="M60 55 L58.2 62.5 Q60 63.8 62.2 62.5" stroke="#c88662" stroke-width="1.4" stroke-linecap="round" fill="none"/>
+
+                    <!-- Dynamic Lip-Sync Mouth -->
+                    <g id="profMouth">
+                      <ellipse id="mouthCavity" cx="60" cy="70.2" rx="6.2" ry="0.6" fill="#5c1623"/>
+                      <rect id="mouthTeeth" x="55" y="69.5" width="10" height="0" rx="1" fill="#f8fafc" opacity="0.92"/>
+                      <ellipse id="mouthTongue" cx="60" cy="72.4" rx="3.8" ry="0" fill="#e11d48" opacity="0.85"/>
+                      <path id="mouthUpperLip" d="M52.5 70 Q56.5 68.4 60 69.3 Q63.5 68.4 67.5 70" stroke="#9f4a45" stroke-width="1.7" stroke-linecap="round" fill="none"/>
+                      <path id="mouthLowerLip" d="M53.2 70.6 Q60 72.1 66.8 70.6" stroke="#b55d57" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+                    </g>
+                  </g>
+                </g>
+                <circle cx="60" cy="60" r="56" stroke="rgba(148,163,184,0.28)" stroke-width="1.5" fill="none"/>
+              </svg>
+              <div class="prof-badge">
+                <span class="prof-dot"></span>
+                <span id="profStatusLabel">AI Prof</span>
+              </div>
+            </div>
           </div>
           <h3 id="slideTitle">Loading...</h3>
 
@@ -208,6 +304,6 @@
   </div>
 
   <audio id="ttsAudio"></audio>
-  <script src="/static/app.js?v=1"></script>
+  <script src="/static/app.js?v=2"></script>
 </body>
 </html>

@@ -40,6 +40,19 @@ const speedSelect = document.getElementById("speedSelect");
 const autoAdvanceToggle = document.getElementById("autoAdvanceToggle");
 const ttsAudio = document.getElementById("ttsAudio");
 
+// Live Lip-Sync AI Professor Avatar refs
+const professorAvatar = document.getElementById("professorAvatar");
+const profStatusLabel = document.getElementById("profStatusLabel");
+const profHead = document.getElementById("profHead");
+const profEyes = document.getElementById("profEyes");
+const mouthCavity = document.getElementById("mouthCavity");
+const mouthTeeth = document.getElementById("mouthTeeth");
+const mouthTongue = document.getElementById("mouthTongue");
+const mouthUpperLip = document.getElementById("mouthUpperLip");
+const mouthLowerLip = document.getElementById("mouthLowerLip");
+const browL = document.getElementById("browL");
+const browR = document.getElementById("browR");
+
 const raiseHandTopBtn = document.getElementById("raiseHandTopBtn");
 const pausedBanner = document.getElementById("pausedBanner");
 const pausedSlideLabel = document.getElementById("pausedSlideLabel");
@@ -72,6 +85,156 @@ let quizAnswered = {};
 let activeModalMode = "pdf";
 let audioCache = new Map();
 let recognition = null;
+let lipAudioCtx = null;
+let lipAnalyser = null;
+let lipSource = null;
+let lipRafId = null;
+let fallbackLipTimer = null;
+let smoothOpen = 0;
+let smoothSpread = 0;
+
+function applyMouthPose(openAmt, spreadAmt, headTilt = 0, browLift = 0) {
+  // Clamp normalized animation controls (0..1)
+  const o = Math.max(0, Math.min(1, openAmt));
+  const sp = Math.max(-0.3, Math.min(1, spreadAmt));
+
+  const rx = 5.8 + sp * 2.2 - o * 0.7;
+  const ry = 0.55 + o * 5.8;
+  const cy = 70.1 + o * 1.4;
+
+  mouthCavity.setAttribute("rx", rx.toFixed(2));
+  mouthCavity.setAttribute("ry", ry.toFixed(2));
+  mouthCavity.setAttribute("cy", cy.toFixed(2));
+
+  // Upper teeth peek slightly when mouth opens
+  const teethH = o > 0.18 ? Math.min(2.1, o * 2.4) : 0;
+  mouthTeeth.setAttribute("x", (60 - rx * 0.78).toFixed(2));
+  mouthTeeth.setAttribute("width", (rx * 1.56).toFixed(2));
+  mouthTeeth.setAttribute("y", (cy - ry + 0.3).toFixed(2));
+  mouthTeeth.setAttribute("height", teethH.toFixed(2));
+
+  // Tongue rises gently on wider vowel openings
+  const tongueRy = o > 0.42 ? (o - 0.35) * 3.1 : 0;
+  mouthTongue.setAttribute("cy", (cy + ry * 0.48).toFixed(2));
+  mouthTongue.setAttribute("rx", (rx * 0.56).toFixed(2));
+  mouthTongue.setAttribute("ry", tongueRy.toFixed(2));
+
+  const leftX = 60 - rx - 0.9;
+  const rightX = 60 + rx + 0.9;
+  const upperCtrlY = 68.3 - o * 0.7;
+  const lowerCtrlY = 71.7 + o * 6.8;
+
+  mouthUpperLip.setAttribute(
+    "d",
+    `M${leftX.toFixed(1)} 70.1 Q${(60 - rx * 0.45).toFixed(1)} ${upperCtrlY.toFixed(1)} 60 ${(69.2 - o * 0.35).toFixed(1)} Q${(60 + rx * 0.45).toFixed(1)} ${upperCtrlY.toFixed(1)} ${rightX.toFixed(1)} 70.1`
+  );
+  mouthLowerLip.setAttribute(
+    "d",
+    `M${(leftX + 0.6).toFixed(1)} ${(70.6 + o * 0.9).toFixed(1)} Q60 ${lowerCtrlY.toFixed(1)} ${(rightX - 0.6).toFixed(1)} ${(70.6 + o * 0.9).toFixed(1)}`
+  );
+
+  // Subtle expressive head movement & eyebrow lift
+  if (profHead) {
+    profHead.style.transform = `translateY(${(-o * 0.7).toFixed(2)}px) rotate(${headTilt.toFixed(2)}deg)`;
+  }
+  if (browL && browR) {
+    const dy = -browLift * 2.0;
+    browL.setAttribute("d", `M41 ${(46 + dy).toFixed(1)} Q47 ${(43 + dy).toFixed(1)} 53 ${(45.5 + dy).toFixed(1)}`);
+    browR.setAttribute("d", `M67 ${(45.5 + dy).toFixed(1)} Q73 ${(43 + dy).toFixed(1)} 79 ${(46 + dy).toFixed(1)}`);
+  }
+}
+
+function initLipAudioGraph() {
+  if (lipAudioCtx) return;
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    lipAudioCtx = new AudioCtx();
+    lipAnalyser = lipAudioCtx.createAnalyser();
+    lipAnalyser.fftSize = 256;
+    lipAnalyser.smoothingTimeConstant = 0.55;
+    lipSource = lipAudioCtx.createMediaElementSource(ttsAudio);
+    lipSource.connect(lipAnalyser);
+    lipAnalyser.connect(lipAudioCtx.destination);
+  } catch {
+    lipAudioCtx = null;
+  }
+}
+
+function startLipSyncFromAudio() {
+  stopLipSync();
+  initLipAudioGraph();
+  if (lipAudioCtx && lipAudioCtx.state === "suspended") {
+    lipAudioCtx.resume().catch(() => {});
+  }
+  professorAvatar.classList.add("speaking");
+  profStatusLabel.textContent = "Live";
+
+  if (!lipAnalyser) {
+    startFallbackLipSync();
+    return;
+  }
+
+  const bins = new Uint8Array(lipAnalyser.frequencyBinCount);
+  let t = 0;
+  const tick = () => {
+    if (!isPlaying) return;
+    lipAnalyser.getByteFrequencyData(bins);
+    // Low-mid vocal formant (mouth openness) & upper-mid formant (width/spread)
+    let lowSum = 0;
+    for (let i = 2; i < 18; i++) lowSum += bins[i];
+    let highSum = 0;
+    for (let i = 18; i < 52; i++) highSum += bins[i];
+
+    const targetOpen = Math.min(1, Math.max(0, (lowSum / 16 - 22) / 115));
+    const targetSpread = Math.min(1, Math.max(-0.2, (highSum / 34 - 16) / 95));
+
+    smoothOpen += (targetOpen - smoothOpen) * 0.42;
+    smoothSpread += (targetSpread - smoothSpread) * 0.35;
+
+    t += 0.04;
+    const tilt = Math.sin(t * 0.9) * 1.4 + smoothOpen * 0.8;
+    applyMouthPose(smoothOpen, smoothSpread, tilt, smoothOpen * 0.65);
+    lipRafId = requestAnimationFrame(tick);
+  };
+  lipRafId = requestAnimationFrame(tick);
+}
+
+function startFallbackLipSync() {
+  stopLipSync();
+  professorAvatar.classList.add("speaking");
+  profStatusLabel.textContent = "Live";
+  let step = 0;
+  fallbackLipTimer = setInterval(() => {
+    if (!isPlaying) return;
+    step += 1;
+    const open = (Math.abs(Math.sin(step * 0.7)) * 0.65 + (Math.random() * 0.25));
+    const spread = Math.cos(step * 0.45) * 0.45;
+    applyMouthPose(open, spread, Math.sin(step * 0.15) * 1.3, open * 0.4);
+  }, 85);
+}
+
+function stopLipSync() {
+  if (lipRafId) cancelAnimationFrame(lipRafId);
+  lipRafId = null;
+  if (fallbackLipTimer) clearInterval(fallbackLipTimer);
+  fallbackLipTimer = null;
+  smoothOpen = 0;
+  smoothSpread = 0;
+  professorAvatar?.classList.remove("speaking");
+  if (profStatusLabel) profStatusLabel.textContent = "AI Prof";
+  applyMouthPose(0, 0, 0, 0);
+}
+
+// Natural idle eye blinking every few seconds
+setInterval(() => {
+  if (!profEyes) return;
+  profEyes.style.transformOrigin = "60px 53px";
+  profEyes.style.transform = "scaleY(0.1)";
+  setTimeout(() => {
+    if (profEyes) profEyes.style.transform = "scaleY(1)";
+  }, 130);
+}, 3800);
 
 function escapeHtml(s) {
   return String(s).replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
@@ -226,6 +389,9 @@ function setPlayingUI(playing, label = null) {
   playBtn.textContent = playing ? "⏸" : "▶";
   waveform.classList.toggle("playing", playing);
   narrationState.textContent = label || (playing ? "Narrating live..." : "Paused");
+  if (!playing) {
+    stopLipSync();
+  }
 }
 
 function stopNarration() {
@@ -261,6 +427,7 @@ async function speakText(text, cacheKey = null, onEnded = null) {
     };
     setPlayingUI(true, "Narrating live...");
     await ttsAudio.play();
+    startLipSyncFromAudio();
   } catch {
     // Graceful browser Web Speech API fallback
     if ("speechSynthesis" in window) {
@@ -272,6 +439,7 @@ async function speakText(text, cacheKey = null, onEnded = null) {
         if (onEnded) onEnded();
       };
       setPlayingUI(true, "Narrating (browser voice)...");
+      startFallbackLipSync();
       window.speechSynthesis.speak(utt);
     } else {
       setPlayingUI(false, "Audio unavailable");
@@ -302,6 +470,7 @@ playBtn.addEventListener("click", () => {
     ttsAudio.playbackRate = parseFloat(speedSelect.value || "1");
     ttsAudio.play();
     setPlayingUI(true, "Narrating live...");
+    startLipSyncFromAudio();
   } else {
     playCurrentSlide();
   }
@@ -341,6 +510,7 @@ resumeLectureBtn.addEventListener("click", () => {
   if (wasPausedByHand && ttsAudio.src && ttsAudio.currentTime > 0 && !ttsAudio.ended) {
     ttsAudio.play();
     setPlayingUI(true, "Narrating live...");
+    startLipSyncFromAudio();
   } else {
     playCurrentSlide();
   }
