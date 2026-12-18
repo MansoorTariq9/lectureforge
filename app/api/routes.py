@@ -32,20 +32,19 @@ async def index():
 
 @router.get("/health")
 async def health():
-    db_error = None
+    db_ok = True
     lecture_count = 0
     try:
         storage.init_db()
         lecture_count = len(storage.list_lectures())
-    except Exception as exc:
-        db_error = str(exc)
+    except Exception:
+        db_ok = False
     return {
-        "status": "ok" if not db_error else "degraded",
+        "status": "ok" if db_ok else "degraded",
         "store": storage.get_store_mode(),
         "db_url_configured": bool(settings.database_url),
         "lectures": lecture_count,
         "tts_enabled": bool(settings.openai_api_key),
-        "db_error": db_error,
     }
 
 
