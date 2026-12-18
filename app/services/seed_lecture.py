@@ -26,11 +26,11 @@ DEMO_LECTURE: Dict = {
                 "That separation gives you both sub-second conversational speed and rock-solid reliability."
             ),
             "mermaid_diagram": (
-                'flowchart LR\n'
+                'flowchart TD\n'
                 '  U["Caller Audio (WebRTC)"] --> V["Voice Layer (Full-Duplex)"]\n'
                 '  V -->|Delegation| O["Backend Orchestrator"]\n'
                 '  O --> T["Tools (DB & Calendar)"]\n'
-                '  T --> O -->|Commentary| V'
+                '  T -->|Commentary| V'
             ),
             "source_pages": [1],
             "quiz": {

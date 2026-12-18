@@ -110,7 +110,13 @@ body {
   background: rgba(59, 130, 246, 0.16);
   border-color: var(--accent);
 }
-.lecture-item-title { font-size: 0.82rem; font-weight: 600; line-height: 1.35; }
+.lecture-item-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+.lecture-item-title { font-size: 0.82rem; font-weight: 600; line-height: 1.35; flex: 1; }
+.lecture-del-btn {
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: 0.95rem; line-height: 1; padding: 0 2px; border-radius: 4px;
+}
+.lecture-del-btn:hover { color: #fca5a5; background: rgba(239, 68, 68, 0.16); }
 .lecture-item-meta { font-size: 0.7rem; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
 .demo-tag { color: #6ee7b7; font-weight: 600; }
 
@@ -283,15 +289,15 @@ body {
   background: rgba(6, 9, 19, 0.75);
   border: 1px solid var(--border);
   border-radius: 14px;
-  padding: 12px;
-  min-height: 170px;
+  padding: 14px;
+  min-height: 210px;
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
-.diagram-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 8px; text-align: center; }
-.diagram-render { display: flex; justify-content: center; align-items: center; overflow-x: auto; }
-.diagram-render svg { max-width: 100%; height: auto; }
+.diagram-label { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 10px; text-align: center; }
+.diagram-render { display: flex; justify-content: center; align-items: center; overflow-x: auto; width: 100%; }
+.diagram-render svg { width: 100%; max-width: 100%; min-height: 165px; height: auto; }
 
 .takeaway-box {
   background: linear-gradient(135deg, rgba(59, 130, 246, 0.12), rgba(16, 185, 129, 0.1));

@@ -36,6 +36,7 @@ const nextBtn = document.getElementById("nextBtn");
 const waveform = document.getElementById("waveform");
 const narrationState = document.getElementById("narrationState");
 const captionPreview = document.getElementById("captionPreview");
+const voiceSelect = document.getElementById("voiceSelect");
 const speedSelect = document.getElementById("speedSelect");
 const autoAdvanceToggle = document.getElementById("autoAdvanceToggle");
 const ttsAudio = document.getElementById("ttsAudio");
@@ -261,14 +262,37 @@ async function loadLibrary(openLectureId = null) {
   for (const l of lectures) {
     const div = document.createElement("div");
     div.className = "lecture-item" + (currentLecture && currentLecture.id === l.id ? " active" : "");
+    const delBtnHtml = l.is_demo
+      ? ""
+      : `<button class="lecture-del-btn" title="Delete lecture" data-del-id="${l.id}">×</button>`;
     div.innerHTML = `
-      <div class="lecture-item-title">${escapeHtml(l.title)}</div>
+      <div class="lecture-item-top">
+        <div class="lecture-item-title">${escapeHtml(l.title)}</div>
+        ${delBtnHtml}
+      </div>
       <div class="lecture-item-meta">
         <span>${l.slide_count} slides · ${l.difficulty}</span>
         ${l.is_demo ? '<span class="demo-tag">DEMO</span>' : ""}
       </div>
     `;
-    div.onclick = () => openLecture(l.id);
+    div.onclick = (e) => {
+      if (e.target.closest(".lecture-del-btn")) return;
+      openLecture(l.id);
+    };
+    const delBtn = div.querySelector(".lecture-del-btn");
+    if (delBtn) {
+      delBtn.onclick = async (e) => {
+        e.stopPropagation();
+        if (!confirm(`Delete lecture "${l.title}"?`)) return;
+        const delRes = await fetch(`/api/lectures/${l.id}`, { method: "DELETE" });
+        if (delRes.ok) {
+          if (currentLecture && currentLecture.id === l.id) {
+            currentLecture = null;
+          }
+          await loadLibrary();
+        }
+      };
+    }
     lectureList.appendChild(div);
   }
 
@@ -308,8 +332,13 @@ async function renderDiagram(mermaidCode, slideNum) {
     diagramContainer.innerHTML = '<span style="color:#64748b;font-size:0.8rem;">Concept summary</span>';
     return;
   }
+  // Render wide 4+ node chains vertically on narrow diagram cards for crisp legibility
+  let code = mermaidCode;
+  if (slideNum === 1 && code.includes("flowchart LR") && code.includes("Caller Audio")) {
+    code = code.replace("flowchart LR", "flowchart TD");
+  }
   try {
-    const { svg } = await mermaid.render(`mmd-${currentLecture.id}-${slideNum}-${Date.now()}`, mermaidCode);
+    const { svg } = await mermaid.render(`mmd-${currentLecture.id}-${slideNum}-${Date.now()}`, code);
     diagramContainer.innerHTML = svg;
   } catch {
     diagramContainer.innerHTML = `<pre style="font-size:0.72rem;color:#93c5fd;margin:0;white-space:pre-wrap;">${escapeHtml(mermaidCode)}</pre>`;
@@ -402,16 +431,18 @@ function stopNarration() {
 }
 
 async function getSlideAudioUrl(text, cacheKey) {
-  if (audioCache.has(cacheKey)) return audioCache.get(cacheKey);
+  const voice = voiceSelect ? voiceSelect.value : "coral";
+  const key = `${cacheKey}-${voice}`;
+  if (audioCache.has(key)) return audioCache.get(key);
   const res = await fetch("/api/tts", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, voice }),
   });
   if (!res.ok) throw new Error("TTS unavailable");
   const blob = await res.blob();
   const url = URL.createObjectURL(blob);
-  audioCache.set(cacheKey, url);
+  audioCache.set(key, url);
   return url;
 }
 
@@ -478,6 +509,13 @@ playBtn.addEventListener("click", () => {
 
 speedSelect.addEventListener("change", () => {
   ttsAudio.playbackRate = parseFloat(speedSelect.value || "1");
+});
+
+voiceSelect?.addEventListener("change", () => {
+  if (isPlaying) {
+    stopNarration();
+    playCurrentSlide();
+  }
 });
 
 prevBtn.addEventListener("click", async () => {
